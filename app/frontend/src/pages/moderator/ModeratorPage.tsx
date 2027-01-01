@@ -283,7 +283,7 @@ export function ModeratorPage() {
                     <dl className="request-meta">
                       <div><dt>Категория</dt><dd>{categoryName(selected.category_id)}</dd></div>
                       <div><dt>Автор</dt><dd>{selected.author_name}</dd></div>
-                      <div><dt>Дата события</dt><dd>{formatDate(selected.event_at)}</dd></div>
+                      <div><dt>Дата события</dt><dd>{selected.event_at ? formatDate(selected.event_at) : "Постоянное место"}</dd></div>
                       <div><dt>Получена</dt><dd>{formatDate(selected.created_at)}</dd></div>
                       <div><dt>Координаты</dt><dd>{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)}</dd></div>
                       {selected.point_id !== null && <div><dt>Созданная точка</dt><dd>№{selected.point_id}</dd></div>}
