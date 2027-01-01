@@ -20,3 +20,19 @@ async def test_anomaly_results():
         {"point_id": 7, "positive": 9, "negative": 1, "total": 10,
          "agreement": 0.9, "direction": "positive"}]
     db.commit.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_moderator_endpoint(client, monkeypatch):
+    import app.backend.routers.vote_anomalies as routes
+    monkeypatch.setattr(routes, "recent_vote_anomalies", AsyncMock(return_value=[]))
+    response = await client.get("/api/v1/moderator/vote-anomalies")
+    assert response.status_code == 200
+    assert response.json() == {"window_minutes": 10, "items": []}
+    assert (await client.get("/api/v1/moderator/vote-anomalies?limit=0")).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_anonymous_cannot_review(anonymous_client):
+    response = await anonymous_client.get("/api/v1/moderator/vote-anomalies")
+    assert response.status_code in (401, 403)
