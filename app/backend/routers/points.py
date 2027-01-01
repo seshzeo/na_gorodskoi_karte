@@ -88,6 +88,7 @@ def _validate_event_filters(event_after: datetime | None, event_before: datetime
 async def list_map_points(
     bbox: str | None = None,
     category_id: list[int] | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=200),
     event_after: datetime | None = None,
     event_before: datetime | None = None,
     limit: int = Query(default=100, ge=1, le=500),
@@ -101,6 +102,7 @@ async def list_map_points(
         db,
         bbox=_parse_bbox(bbox),
         category_ids=list(dict.fromkeys(category_id or [])) or None,
+        search=(q or "").strip() or None,
         event_after=event_after,
         event_before=event_before,
         limit=limit,

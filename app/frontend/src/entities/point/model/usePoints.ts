@@ -2,12 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../shared/api";
 import type { Page, Point } from "../../../entities";
 
-export function usePoints(bbox: string | undefined, categoryId?: number) {
+export function usePoints(bbox: string | undefined, categoryId?: number, search = "") {
   return useQuery({
-    queryKey: ["points", bbox, categoryId],
+    queryKey: ["points", bbox, categoryId, search],
     queryFn: async () => {
       const query = new URLSearchParams({ bbox: bbox!, limit: "500" });
 
+      if (search.trim()) query.set("q", search.trim());
       if (categoryId) {
         query.set("category_id", String(categoryId));
       }

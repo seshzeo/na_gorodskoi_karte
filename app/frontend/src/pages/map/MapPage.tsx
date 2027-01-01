@@ -1,17 +1,19 @@
 import {PointTrust} from "../../features/point-trust/PointTrust";
-import {useState} from "react";import {useMutation,useQueryClient} from "@tanstack/react-query";
+import {useEffect,useState} from "react";import {useMutation,useQueryClient} from "@tanstack/react-query";
 import type {Category,Point,PointRequest} from "../../entities";import {useCategories} from "../../entities/category/model/useCategories";
 import {CategoryFilter} from "../../features/filter-points/ui/CategoryFilter";import {useCity} from "../../shared/city/CityProvider";
 import {api,ApiError} from "../../shared/api";import {MapWidget} from "../../widgets/MapWidget";
 type Coordinates={latitude:number;longitude:number};
 export function MapPage(){
  const [cat,setCat]=useState<number>();const [selected,setSelected]=useState<Point>();const [open,setOpen]=useState(false);const [initialCoordinates,setInitialCoordinates]=useState<Coordinates>();
+ const [search,setSearch]=useState("");const [query,setQuery]=useState("");
+ useEffect(()=>{const timer=window.setTimeout(()=>setQuery(search.trim()),300);return()=>window.clearTimeout(timer);},[search]);
  const categories=useCategories();const {city}=useCity();
  const openCreate=(coordinates:Coordinates)=>{setSelected(undefined);setInitialCoordinates(coordinates);setOpen(true);};
  return <section className="map-page">
-  <div className="map-toolbar"><div className="map-toolbar-actions"><CategoryFilter value={cat} onChange={setCat}/><button className="button button-primary" onClick={()=>openCreate({latitude:city.latitude,longitude:city.longitude})}><span>＋</span> Добавить точку</button></div>
+  <div className="map-toolbar"><div className="map-toolbar-actions"><input className="map-search" type="search" aria-label="Поиск событий в области карты" placeholder="Поиск по карте" maxLength={200} value={search} onChange={e=>setSearch(e.target.value)}/><CategoryFilter value={cat} onChange={setCat}/><button className="button button-primary" onClick={()=>openCreate({latitude:city.latitude,longitude:city.longitude})}><span>＋</span> Добавить точку</button></div>
   </div>
-  <div className="map-stage"><MapWidget categoryId={cat} city={city} onSelect={point=>{setOpen(false);setSelected(point);}} onMapClick={openCreate}/>
+  <div className="map-stage"><MapWidget categoryId={cat} search={query} city={city} onSelect={point=>{setOpen(false);setSelected(point);}} onMapClick={openCreate}/>
    {selected&&<aside className="point-card" aria-label="Выбранная точка"><div className="point-card-head"><span className="category-chip">{selected.category_name}</span><button className="icon-button close-card" onClick={()=>setSelected(undefined)} aria-label="Закрыть карточку">×</button></div>
     <h2>{selected.title}</h2>{selected.lifecycle && selected.lifecycle !== "active" && <div className="point-date">{selected.lifecycle === "scheduled" ? "Предстоящее событие" : "Событие устарело"}</div>}<div className="point-date">{selected.point_type === "permanent" ? "Постоянно" : selected.event_at ? `◷ ${new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short"}).format(new Date(selected.event_at))}` : ""}</div><p>{selected.description}</p><div className="point-author">Добавил: {selected.author_name}</div><PointTrust key={selected.id} pointId={selected.id}/>
    </aside>}

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from geoalchemy2 import Geography, Geometry, WKTElement
-from sqlalchemy import cast, func, select
+from sqlalchemy import cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -22,6 +22,7 @@ def _apply_point_filters(
     category_ids: list[int] | None,
     event_after: datetime | None,
     event_before: datetime | None,
+    search: str | None = None,
 ):
     if bbox:
         min_lon, min_lat, max_lon, max_lat = bbox
@@ -29,6 +30,11 @@ def _apply_point_filters(
         query = query.where(
             func.ST_Intersects(cast(Point.location, Geometry(srid=4326)), envelope)
         )
+    if search:
+        # Treat user input literally, including SQL LIKE wildcard characters.
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        query = query.where(or_(Point.title.ilike(pattern, escape="\\"), Point.description.ilike(pattern, escape="\\")))
     if category_ids:
         query = query.where(Point.category_id.in_(category_ids))
     if event_after is not None:
@@ -59,12 +65,14 @@ async def list_points(
     event_before: datetime | None,
     limit: int,
     offset: int,
+    search: str | None = None,
 ):
     filters = dict(
         bbox=bbox,
         category_ids=category_ids,
         event_after=event_after,
         event_before=event_before,
+        search=search,
     )
     now = datetime.now(timezone.utc)
     count_query = _apply_point_filters(
