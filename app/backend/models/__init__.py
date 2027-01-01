@@ -3,6 +3,7 @@ from app.backend.models.category import Category
 from app.backend.models.moderator import Moderator
 from app.backend.models.moderator_audit_log import ModeratorAuditLog
 from app.backend.models.moderator_session import ModeratorSession
+from app.backend.models.point_vote import PointVote
 from app.backend.models.point import Point
 from app.backend.models.point_request import PointRequest, PointRequestStatus
 
@@ -13,6 +14,7 @@ __all__ = [
     "ModeratorAuditLog",
     "ModeratorSession",
     "Point",
+    "PointVote",
     "PointRequest",
     "PointRequestStatus",
 ]
