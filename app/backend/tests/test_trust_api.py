@@ -9,7 +9,9 @@ async def test_vote_lifecycle():
     db = MagicMock()
     db.scalar = AsyncMock(side_effect=["event", "event", 1, "event", "event", None])
     db.execute = AsyncMock()
-    db.execute.return_value.all.return_value = [(1, datetime.now(timezone.utc))]
+    rows = MagicMock()
+    rows.all.return_value = [(1, datetime.now(timezone.utc))]
+    db.execute.return_value = rows
     db.commit = AsyncMock()
     token = point_votes.new_voter_token()
     result = await point_votes.write_vote(db, 1, token, 1)
