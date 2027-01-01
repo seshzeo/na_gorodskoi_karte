@@ -39,7 +39,7 @@ const loadMapStyle=async(url:string)=>{
  }
  return resolvedStyle;
 };
-export function MapWidget({categoryId,search,city,onSelect,onMapClick}:{categoryId?:number;search?:string;city:City;onSelect:(point:Point)=>void;onMapClick:(coordinates:{latitude:number;longitude:number})=>void}){
+export function MapWidget({categoryId,search,city,onSelect,onMapClick,onLocation}:{categoryId?:number;search?:string;city:City;onLocation?:(coordinates:{latitude:number;longitude:number})=>void;onSelect:(point:Point)=>void;onMapClick:(coordinates:{latitude:number;longitude:number})=>void}){
  const el=useRef<HTMLDivElement>(null);const map=useRef<Map|null>(null);const styleRequest=useRef(0);const[bbox,setBbox]=useState<string>();
  const[theme,setTheme]=useState<"light"|"dark">(()=>document.documentElement.dataset.theme==="dark"?"dark":"light");
  useEffect(()=>{
@@ -86,6 +86,7 @@ export function MapWidget({categoryId,search,city,onSelect,onMapClick}:{category
    if(request!==locationRequest.current)return;
    const instance=map.current;
    if(instance)instance.getView().animate({center:fromLonLat([position.coords.longitude,position.coords.latitude]),zoom:15,duration:500});
+   onLocation?.({latitude:position.coords.latitude,longitude:position.coords.longitude});
    setLocationStatus("idle");
   },()=>{if(request===locationRequest.current)setLocationStatus("error");},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
  };
