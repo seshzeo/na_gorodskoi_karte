@@ -13,7 +13,7 @@ export function MapPage(){
   </div>
   <div className="map-stage"><MapWidget categoryId={cat} city={city} onSelect={point=>{setOpen(false);setSelected(point);}} onMapClick={openCreate}/>
    {selected&&<aside className="point-card" aria-label="Выбранная точка"><div className="point-card-head"><span className="category-chip">{selected.category_name}</span><button className="icon-button close-card" onClick={()=>setSelected(undefined)} aria-label="Закрыть карточку">×</button></div>
-    <h2>{selected.title}</h2><div className="point-date">{selected.point_type === "permanent" ? "Постоянно" : selected.event_at ? `◷ ${new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short"}).format(new Date(selected.event_at))}` : ""}</div><p>{selected.description}</p><div className="point-author">Добавил: {selected.author_name}</div><PointTrust key={selected.id} pointId={selected.id}/>
+    <h2>{selected.title}</h2>{selected.lifecycle && selected.lifecycle !== "active" && <div className="point-date">{selected.lifecycle === "scheduled" ? "Предстоящее событие" : "Событие устарело"}</div>}<div className="point-date">{selected.point_type === "permanent" ? "Постоянно" : selected.event_at ? `◷ ${new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short"}).format(new Date(selected.event_at))}` : ""}</div><p>{selected.description}</p><div className="point-author">Добавил: {selected.author_name}</div><PointTrust key={selected.id} pointId={selected.id}/>
    </aside>}
   </div>
   {open&&<CreateModal key={`${initialCoordinates?.latitude},${initialCoordinates?.longitude}`} categories={categories.data??[]} initialCoordinates={initialCoordinates??city} onClose={()=>setOpen(false)}/>}

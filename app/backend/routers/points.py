@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +9,7 @@ from app.backend.schemas.point import (
     ModeratorPointPage, ModeratorPointRead, PointCreate, PointNearbyRead, PointPage, PointRead, PointUpdate,
 )
 from app.backend.schemas.common import ErrorResponse
+from app.backend.services.point_lifecycle import point_lifecycle
 from app.backend.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.backend.services.points import (
     fetch_moderator_points, fetch_nearby_points, fetch_point, fetch_points,
@@ -46,6 +47,7 @@ def _point_data(row, *, include_active: bool = False):
         "longitude": longitude,
         "point_type": point.point_type,
         "event_at": point.event_at,
+        "lifecycle": point_lifecycle(point.point_type, point.event_at, datetime.now(timezone.utc)),
         "author_name": point.author_name,
         "created_at": point.created_at,
         "updated_at": point.updated_at,

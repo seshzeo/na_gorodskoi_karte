@@ -16,6 +16,7 @@ class PointRead(ORMModel):
     longitude: float
     point_type: Literal["event", "permanent"]
     event_at: datetime | None
+    lifecycle: Literal["scheduled", "active", "expired"]
     author_name: str
     created_at: datetime
     updated_at: datetime
