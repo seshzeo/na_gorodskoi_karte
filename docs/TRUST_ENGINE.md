@@ -20,3 +20,21 @@ withdrawals and earlier vote changes are not visible. A new cookie can still
 create a new identity, and distributed or slower attacks can evade this rule.
 Do not interpret the absence of a signal as proof of authenticity. Review
 thresholds against real traffic before enabling any automated action.
+
+## Vote action journal and cross-point review
+
+Migration 0010 adds vote_events. Accepted PUT and DELETE actions with a valid
+browser token are recorded in the same transaction as the vote and rate limit.
+A NULL value denotes a removal request. Repeated actions are recorded too;
+this is an action log, not a count of distinct vote changes. Rejected actions
+and requests without a token are not recorded. No IP addresses or raw tokens
+are stored. The hash is a pseudonymous identifier, not a verified person.
+Point deletion cascades to its events; this is not a tamper-proof audit log.
+
+GET /api/v1/moderator/voter-activity?limit=100 lists token hashes that acted on
+at least 10 distinct points in the last 10 minutes, with action and point counts.
+Moderator authentication is required. This is a review signal only; normal
+active users can trigger it. It cannot identify multiple tokens belonging to
+one person or establish coordination. No automatic penalties are applied.
+Before production, define retention and access policies, schedule cleanup of
+old events and rate-limit rows, and calibrate thresholds against real traffic.
