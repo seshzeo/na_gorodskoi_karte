@@ -16,7 +16,7 @@ def test_evidence_quality_reports_sample_and_temporal_weighting():
     )
 
     assert result.vote_count == 2
-    assert result.distinct_voters == 2
+    assert result.distinct_voter_tokens == 2
     assert result.freshness_weight == pytest.approx(0.75)
     assert result.temporal_effective_sample_size == pytest.approx(1.8)
     assert result.independence_status == "unverified"
