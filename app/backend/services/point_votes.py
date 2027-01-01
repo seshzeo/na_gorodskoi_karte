@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.backend.services.vote_events import record_vote_event
 from app.backend.services.vote_limits import consume_vote_action
 from app.backend.models.point import Point
 from app.backend.models.point_vote import PointVote
@@ -51,6 +52,7 @@ async def write_vote(db: AsyncSession, point_id: int, token: str, value: int):
         set_={"value": value, "voted_at": func.now()}, where=PointVote.value != value)
     await consume_vote_action(db, digest)
     await db.execute(stmt)
+    record_vote_event(db, point_id, digest, value)
     await db.commit()
     return await read_trust(db, point_id, token)
 
@@ -61,5 +63,6 @@ async def remove_vote(db: AsyncSession, point_id: int, token: str | None):
         await consume_vote_action(db, digest)
         await db.execute(delete(PointVote).where(
             PointVote.point_id == point_id, PointVote.voter_hash == digest))
+        record_vote_event(db, point_id, digest, None)
         await db.commit()
     return await read_trust(db, point_id, token)
