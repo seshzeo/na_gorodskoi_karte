@@ -75,6 +75,20 @@ export function MapWidget({categoryId,search,city,onSelect,onMapClick}:{category
   return()=>{styleRequest.current++;};
  },[theme]);
  useEffect(()=>{const instance=map.current;if(!instance)return;instance.getView().animate({center:fromLonLat([city.longitude,city.latitude]),zoom:12,duration:350});},[city.id,city.latitude,city.longitude]);
+ const [locationStatus,setLocationStatus]=useState<"idle"|"loading"|"error">("idle");
+ const locationRequest=useRef(0);
+ useEffect(()=>()=>{locationRequest.current++;},[]);
+ const locate=()=>{
+  if(!navigator.geolocation){setLocationStatus("error");return;}
+  const request=++locationRequest.current;
+  setLocationStatus("loading");
+  navigator.geolocation.getCurrentPosition(position=>{
+   if(request!==locationRequest.current)return;
+   const instance=map.current;
+   if(instance)instance.getView().animate({center:fromLonLat([position.coords.longitude,position.coords.latitude]),zoom:15,duration:500});
+   setLocationStatus("idle");
+  },()=>{if(request===locationRequest.current)setLocationStatus("error");},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+ };
  const query=usePoints(bbox,categoryId,search);
  useEffect(()=>{
   const instance=map.current;if(!instance)return;
@@ -93,5 +107,5 @@ export function MapWidget({categoryId,search,city,onSelect,onMapClick}:{category
   instance.addLayer(layer);instance.on("singleclick",click);
   return()=>{instance.un("singleclick",click);instance.removeLayer(layer);};
  },[query.data,onSelect,onMapClick]);
- return <div className="map"><div ref={el} className="map-canvas"/>{query.isFetching&&<div className="status">Загрузка…</div>}{query.isError&&<div className="status error">Ошибка загрузки точек</div>}</div>;
+ return <div className="map"><div ref={el} className="map-canvas"/><div className="map-location-control"><button type="button" className="button button-secondary" onClick={locate} disabled={locationStatus==="loading"}>{locationStatus==="loading"?"Определяем…":"◎ Моё местоположение"}</button>{locationStatus==="error"&&<div role="alert" className="status error">Не удалось определить местоположение. Проверьте разрешение браузера.</div>}</div>{query.isFetching&&<div className="status">Загрузка…</div>}{query.isError&&<div className="status error">Ошибка загрузки точек</div>}</div>;
 }
