@@ -8,7 +8,7 @@ from typing import Iterable, Literal
 @dataclass(frozen=True)
 class EvidenceQuality:
     vote_count: int
-    distinct_voters: int
+    distinct_voter_tokens: int
     freshness_weight: float
     temporal_effective_sample_size: float
     independence_status: Literal["unverified"] = "unverified"
@@ -47,7 +47,7 @@ def calculate_evidence_quality(
                    if squared_weight_sum else 0.0)
     return EvidenceQuality(
         vote_count=count,
-        distinct_voters=len(voters),
+        distinct_voter_tokens=len(voters),
         freshness_weight=weight_sum / count if count else 0.0,
         temporal_effective_sample_size=effective_n,
     )
