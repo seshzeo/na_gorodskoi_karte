@@ -7,3 +7,16 @@ GET /api/v1/points/{id}/trust returns probability, positive_weight, negative_wei
 ## Anti-abuse v1
 
 Vote writes and removals share a database-backed fixed-window limit of 20 actions per minute per browser token. The atomic upsert works across workers; a rejected action returns 429 with Retry-After. The counter and vote mutation commit together. This does not prevent cookie rotation, distributed attacks or coordinated voting. Before public launch configure trusted-proxy-aware edge IP rate limiting and monitoring; never trust arbitrary X-Forwarded-For. The frontend proxy may see only the outer reverse proxy address. Expired rate-limit rows should be periodically deleted (e.g. window_start older than one day); no cleanup job is installed yet.
+
+## Moderator anomaly review (v1)
+
+GET /api/v1/moderator/vote-anomalies?limit=100 requires a moderator session.
+It lists active points with at least 10 current votes in the last 10 minutes
+and at least 90% agreement in either direction. The response includes counts,
+agreement and direction. This is a review signal only: legitimate crowds can
+produce the same pattern. No votes are removed, downweighted or hidden.
+The query uses current vote timestamps, not an immutable event history:
+withdrawals and earlier vote changes are not visible. A new cookie can still
+create a new identity, and distributed or slower attacks can evade this rule.
+Do not interpret the absence of a signal as proof of authenticity. Review
+thresholds against real traffic before enabling any automated action.
