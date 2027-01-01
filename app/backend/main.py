@@ -12,6 +12,7 @@ from app.backend.routers.categories import (
     moderator_categories_router,
     router as categories_router,
 )
+from app.backend.routers.vote_anomalies import router as vote_anomalies_router
 from app.backend.routers.trust import router as trust_router
 from app.backend.routers.health import router as health_router
 from app.backend.routers.point_requests import router as point_requests_router
@@ -93,6 +94,7 @@ for router in (
     categories_router,
     moderator_categories_router,
     trust_router,
+    vote_anomalies_router,
     points_router,
     moderator_points_router,
     point_requests_router,
