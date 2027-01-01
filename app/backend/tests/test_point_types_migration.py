@@ -30,7 +30,7 @@ requires_migration_database = pytest.mark.skipif(
 
 ROOT = Path(__file__).parents[3]
 ALEMBIC_CONFIG = ROOT / "app" / "backend" / "alembic.ini"
-MIGRATION_HEAD = "0008_point_votes"
+MIGRATION_HEAD = "0009_vote_rate_limits"
 EXPECTED_COUNTS = {
     "categories": 3,
     "points": 17,

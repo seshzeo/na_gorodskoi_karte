@@ -5,7 +5,8 @@ from app.backend.services import point_votes
 from app.backend.services.errors import NotFoundError
 
 @pytest.mark.asyncio
-async def test_vote_lifecycle():
+async def test_vote_lifecycle(monkeypatch):
+    monkeypatch.setattr(point_votes, "consume_vote_action", AsyncMock())
     db = MagicMock()
     db.scalar = AsyncMock(side_effect=["event", "event", 1, "event", "event", None])
     db.execute = AsyncMock()

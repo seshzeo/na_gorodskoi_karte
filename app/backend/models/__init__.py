@@ -1,3 +1,4 @@
+from app.backend.models.vote_rate_limit import VoteRateLimit
 from app.backend.models.base import Base
 from app.backend.models.category import Category
 from app.backend.models.moderator import Moderator

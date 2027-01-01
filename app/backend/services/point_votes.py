@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.backend.services.vote_limits import consume_vote_action
 from app.backend.models.point import Point
 from app.backend.models.point_vote import PointVote
 from app.backend.services.errors import NotFoundError
@@ -48,6 +49,7 @@ async def write_vote(db: AsyncSession, point_id: int, token: str, value: int):
     stmt = stmt.on_conflict_do_update(
         index_elements=[PointVote.point_id, PointVote.voter_hash],
         set_={"value": value, "voted_at": func.now()}, where=PointVote.value != value)
+    await consume_vote_action(db, digest)
     await db.execute(stmt)
     await db.commit()
     return await read_trust(db, point_id, token)
@@ -56,6 +58,7 @@ async def remove_vote(db: AsyncSession, point_id: int, token: str | None):
     await active_type(db, point_id)
     digest = voter_hash(token)
     if digest:
+        await consume_vote_action(db, digest)
         await db.execute(delete(PointVote).where(
             PointVote.point_id == point_id, PointVote.voter_hash == digest))
         await db.commit()
