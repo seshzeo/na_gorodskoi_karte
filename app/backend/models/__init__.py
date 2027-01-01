@@ -1,3 +1,4 @@
+from app.backend.models.vote_event import VoteEvent
 from app.backend.models.vote_rate_limit import VoteRateLimit
 from app.backend.models.base import Base
 from app.backend.models.category import Category
@@ -16,6 +17,7 @@ __all__ = [
     "ModeratorSession",
     "Point",
     "PointVote",
+    "VoteEvent",
     "PointRequest",
     "PointRequestStatus",
 ]
