@@ -43,7 +43,8 @@ export type PointRequest = {
   category_id: number;
   latitude: number;
   longitude: number;
-  event_at: string;
+  point_type?: "event" | "permanent";
+  event_at: string | null;
 };
 
 export type Moderator = {

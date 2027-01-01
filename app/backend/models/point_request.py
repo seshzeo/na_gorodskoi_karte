@@ -25,7 +25,8 @@ class PointRequest(Base):
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False)
     latitude: Mapped[float] = mapped_column(Float, nullable=False)
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
-    event_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    point_type: Mapped[str] = mapped_column(String(20), nullable=False, server_default="event")
+    event_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[PointRequestStatus] = mapped_column(
         Enum(PointRequestStatus, name="point_request_status",
              values_callable=lambda enum_cls: [item.value for item in enum_cls]),

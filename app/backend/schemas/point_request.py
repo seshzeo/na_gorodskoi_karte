@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -30,19 +31,22 @@ class PointRequestCreate(BaseModel):
     category_id: int = Field(gt=0)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
-    event_at: datetime
+    point_type: Literal["event", "permanent"] = "event"
+    event_at: datetime | None = None
 
     @field_validator("author_name", "title", "description", mode="before")
     @classmethod
     def normalize_text(cls, value):
         return _normalize_required_text(value)
 
-    @field_validator("event_at")
-    @classmethod
-    def event_at_must_be_timezone_aware(cls, value):
-        if value.utcoffset() is None:
-            raise ValueError("event_at must include a timezone")
-        return value
+    @model_validator(mode="after")
+    def validate_type_date(self):
+        if self.point_type == "event":
+            if self.event_at is None or self.event_at.utcoffset() is None:
+                raise ValueError("Events require a timezone-aware event_at")
+        elif self.event_at is not None:
+            raise ValueError("Permanent places cannot have event_at")
+        return self
 
 
 class PointRequestUpdate(BaseModel):
@@ -90,7 +94,8 @@ class PointRequestRead(ORMModel):
     category_id: int
     latitude: float
     longitude: float
-    event_at: datetime
+    point_type: Literal["event", "permanent"] = "event"
+    event_at: datetime | None
     status: PointRequestStatusValue
     rejection_reason: str | None
     moderated_at: datetime | None

@@ -25,11 +25,11 @@ export function MapPage(){
  </section>;
 }
 function CreateModal({categories,initialCoordinates,onClose}:{categories:Category[];initialCoordinates:Coordinates;onClose:()=>void}){
- const qc=useQueryClient();const [f,setF]=useState({author_name:"",title:"",description:"",category_id:"",latitude:String(initialCoordinates.latitude),longitude:String(initialCoordinates.longitude),event_at:""});
+ const qc=useQueryClient();const [f,setF]=useState({author_name:"",title:"",description:"",category_id:"",point_type:"event",latitude:String(initialCoordinates.latitude),longitude:String(initialCoordinates.longitude),event_at:""});
  const mutation=useMutation({mutationFn:(payload:PointRequest)=>api("/point-requests",{method:"POST",body:JSON.stringify(payload)}),onSuccess:()=>{qc.invalidateQueries({queryKey:["points"]});onClose();}});
  const set=(key:keyof typeof f,value:string)=>setF(current=>({...current,[key]:value}));
  const error=mutation.error instanceof ApiError?String(mutation.error.detail):mutation.isError?"Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.":"";
- return <div className="dialog-backdrop" onMouseDown={onClose}><form className="dialog form-dialog" onSubmit={event=>{event.preventDefault();mutation.mutate({author_name:f.author_name.trim(),title:f.title.trim(),description:f.description.trim(),category_id:Number(f.category_id),latitude:Number(f.latitude),longitude:Number(f.longitude),event_at:new Date(f.event_at).toISOString()});}} onMouseDown={event=>event.stopPropagation()}>
+ return <div className="dialog-backdrop" onMouseDown={onClose}><form className="dialog form-dialog" onSubmit={event=>{event.preventDefault();mutation.mutate({author_name:f.author_name.trim(),title:f.title.trim(),description:f.description.trim(),category_id:Number(f.category_id),latitude:Number(f.latitude),longitude:Number(f.longitude),point_type:f.point_type as "event"|"permanent",event_at:f.point_type==="event"?new Date(f.event_at).toISOString():null});}} onMouseDown={event=>event.stopPropagation()}>
   <div className="dialog-heading"><div><span className="page-kicker">Новая публикация</span><h2>Предложить точку</h2><p>Заявка появится на карте после проверки модератором.</p></div><button type="button" className="icon-button" onClick={onClose} aria-label="Закрыть">×</button></div>
   <div className="form-grid">
    <label className="form-field"><span>Название <b>*</b></span><input required maxLength={160} value={f.title} onChange={e=>set("title",e.target.value)} placeholder="Например, городское событие"/></label>
@@ -39,7 +39,8 @@ function CreateModal({categories,initialCoordinates,onClose}:{categories:Categor
     <label className="form-field"><span>Широта</span><input required type="number" min="-90" max="90" step="any" value={f.latitude} onChange={e=>set("latitude",e.target.value)}/></label>
     <label className="form-field"><span>Долгота</span><input required type="number" min="-180" max="180" step="any" value={f.longitude} onChange={e=>set("longitude",e.target.value)}/></label>
    </div><small className="field-hint">Координаты автоматически заполнены по выбранному месту на карте. Их можно уточнить вручную.</small></div>
-   <label className="form-field"><span>Дата и время события <b>*</b></span><input required type="datetime-local" value={f.event_at} onChange={e=>set("event_at",e.target.value)}/><small className="field-hint">Укажите дату и время начала события. Можно выбрать прошедшую или будущую дату.</small></label>
+   <label className="form-field"><span>Тип точки</span><select value={f.point_type} onChange={e=>setF(current=>({...current,point_type:e.target.value}))}><option value="event">Событие</option><option value="permanent">Постоянное место</option></select></label>
+   {f.point_type==="event"&&<label className="form-field"><span>Дата и время события <b>*</b></span><input required type="datetime-local" value={f.event_at} onChange={e=>set("event_at",e.target.value)}/><small className="field-hint">Укажите дату и время начала события. Можно выбрать прошедшую или будущую дату.</small></label>}
    <label className="form-field"><span>Ваше имя <b>*</b></span><input required maxLength={120} value={f.author_name} onChange={e=>set("author_name",e.target.value)} placeholder="Как к вам обращаться"/></label>
   </div>
   {error&&<div className="form-error" role="alert">{error}</div>}

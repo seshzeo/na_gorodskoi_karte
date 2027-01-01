@@ -68,6 +68,7 @@ async def approve_request(db: AsyncSession, request_id: int, moderator_id: str):
         description=request.description,
         category_id=request.category_id,
         location=make_location(request.latitude, request.longitude),
+        point_type=request.point_type,
         event_at=request.event_at,
         author_name=request.author_name,
         is_active=True,
