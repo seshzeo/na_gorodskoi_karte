@@ -421,3 +421,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 .map-search{height:40px;min-width:0;width:180px;border:1px solid var(--border);border-radius:10px;padding:0 12px;background:var(--surface);color:var(--text)}
 @media(max-width:700px){.map-toolbar-actions{flex-wrap:wrap;width:100%}.map-search{flex:1 1 130px}.map-toolbar-actions select{min-width:0;max-width:100%}}
+
+.map-location-control{position:absolute;right:14px;top:14px;z-index:6;display:grid;gap:8px;max-width:min(280px,70%)}
+.map-location-control .status{position:static}
+@media(max-width:600px){.map-location-control{top:auto;bottom:12px;right:12px}.map-location-control .button{font-size:12px}}
