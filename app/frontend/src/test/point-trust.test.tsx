@@ -39,3 +39,22 @@ it("shows a load error",async()=>{
  expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось загрузить оценку доверия.");
  client.clear();
 });
+
+it("saves a positive vote and removes a negative vote",async()=>{
+ vi.mocked(api).mockReset();
+ vi.mocked(api).mockResolvedValueOnce({...initial,my_vote:null})
+   .mockResolvedValueOnce(initial).mockResolvedValueOnce({...initial,my_vote:-1})
+   .mockResolvedValueOnce({...initial,my_vote:null});
+ const client=mount();
+ const positive=await screen.findByRole("button",{name:"Подтверждаю"});
+ const negative=screen.getByRole("button",{name:"Не подтверждаю"});
+ fireEvent.click(positive);
+ await waitFor(()=>expect(positive).toHaveAttribute("aria-pressed","true"));
+ expect(api).toHaveBeenLastCalledWith("/points/42/vote",{method:"PUT",body:JSON.stringify({value:1})});
+ fireEvent.click(negative);
+ await waitFor(()=>expect(negative).toHaveAttribute("aria-pressed","true"));
+ fireEvent.click(negative);
+ await waitFor(()=>expect(negative).toHaveAttribute("aria-pressed","false"));
+ expect(api).toHaveBeenLastCalledWith("/points/42/vote",{method:"DELETE"});
+ client.clear();
+});
