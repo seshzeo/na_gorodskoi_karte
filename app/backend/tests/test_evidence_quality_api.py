@@ -18,7 +18,7 @@ async def test_evidence_quality_endpoint_returns_diagnostics(monkeypatch):
         NOW - timedelta(hours=2),
     ]
     db = SimpleNamespace(
-        execute=AsyncMock(return_value=SimpleNamespace(all=lambda: rows))
+        execute=AsyncMock(return_value=SimpleNamespace(\n            scalars=lambda: SimpleNamespace(all=lambda: rows)\n        ))
     )
     monkeypatch.setattr(trust, "active_type", AsyncMock(return_value="event"))
     monkeypatch.setattr(trust, "datetime", SimpleNamespace(
