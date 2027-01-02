@@ -14,8 +14,8 @@ NOW = datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)
 @pytest.mark.asyncio
 async def test_evidence_quality_endpoint_returns_diagnostics(monkeypatch):
     rows = [
-        ("token-a", NOW),
-        ("token-b", NOW - timedelta(hours=2)),
+        NOW,
+        NOW - timedelta(hours=2),
     ]
     db = SimpleNamespace(
         execute=AsyncMock(return_value=SimpleNamespace(all=lambda: rows))
@@ -30,9 +30,9 @@ async def test_evidence_quality_endpoint_returns_diagnostics(monkeypatch):
 
     assert result == {
         "vote_count": 2,
-        "distinct_voter_tokens": 2,
         "freshness_weight": pytest.approx(0.75),
         "temporal_effective_sample_size": pytest.approx(1.8),
+        "temporal_effective_sample_size_ratio": pytest.approx(0.9),
         "independence_status": "unverified",
     }
     assert response.headers["cache-control"] == "no-store"
