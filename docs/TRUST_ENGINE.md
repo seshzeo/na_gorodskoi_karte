@@ -2,7 +2,7 @@
 
 Trust estimates the probability that a point's claim is true given available votes; it is a heuristic, not a calibrated probability. No votes means 50% (unknown), not confirmation. A symmetric Beta(1,1) prior is updated with fractional evidence: T=(1+P)/(2+P+N), where P and N are sums of 2^(-age/half_life) for positive and negative votes. Age is measured from the last change of vote, in seconds; future timestamps are clamped to age zero. Half-life is 2 hours for events and 30 days for permanent places. These are initial tunable assumptions, not empirically validated constants. Old evidence decays toward the prior. Count is raw current votes; effective_votes is the sum of weights.
 
-GET /api/v1/points/{id}/trust returns probability, positive_weight, negative_weight, vote_count, effective_votes and my_vote. PUT /api/v1/points/{id}/vote accepts {"value":1} or {"value":-1}; DELETE removes the browser's vote. Repeating the same vote does not refresh its timestamp; changing it does. Archived points are not accessible. A random HttpOnly SameSite=Lax cookie identifies a browser; only its SHA-256 digest is stored. Secure follows SESSION_COOKIE_SECURE. Votes are not tied to author names. Clearing cookies creates a new identity; this is not Sybil resistance. Concurrent first votes before cookie establishment can create separate identities. Rate limiting, abuse detection, identity verification and calibrated priors remain future work; deploy rate limiting at the reverse proxy before public launch. The API reads all votes for a point, so aggregate in SQL or cache for high volume. Use same-origin API or configure credentialed requests and CORS for separate origins. Votes are not automatically moderated or used to hide points. Migration 0008 adds point_votes; run alembic upgrade head using the project's normal deployment procedure. Downgrade drops votes.
+GET /api/v1/points/{id}/trust returns probability, positive_weight, negative_weight, vote_count, effective_votes and my_vote. PUT /api/v1/points/{id}/vote accepts {"value":1} or {"value":-1}; DELETE removes the browser's vote. Repeating the same vote does not refresh its timestamp; changing it does. Archived points are not accessible. A random HttpOnly SameSite=Lax cookie identifies a browser; only its SHA-256 digest is stored. Secure follows SESSION_COOKIE_SECURE. Votes are not tied to author names. Clearing cookies creates a new identity; this is not Sybil resistance. Concurrent first votes before cookie establishment can create separate identities. Application-level token rate limiting and moderator-facing anomaly review are implemented, but neither establishes real-world identity or prevents Sybil attacks. Trusted-proxy-aware edge rate limiting, identity verification and empirical calibration remain future work; deploy edge rate limiting before public launch. The API reads all votes for a point, so aggregate in SQL or cache for high volume. Use same-origin API or configure credentialed requests and CORS for separate origins. Votes are not automatically moderated or used to hide points. Migration 0008 adds point_votes; run alembic upgrade head using the project's normal deployment procedure. Downgrade drops votes.
 
 ## Anti-abuse v1
 
@@ -38,3 +38,22 @@ active users can trigger it. It cannot identify multiple tokens belonging to
 one person or establish coordination. No automatic penalties are applied.
 Before production, define retention and access policies, schedule cleanup of
 old events and rate-limit rows, and calibrate thresholds against real traffic.
+
+## Evidence quality diagnostics (v1)
+
+GET /api/v1/points/{id}/evidence-quality returns descriptive diagnostics for
+the current votes. It reports raw vote_count, average freshness_weight,
+temporal_effective_sample_size and its ratio to raw vote_count. The effective
+sample size is Kish's weighted-sample statistic: (sum(w)^2 / sum(w^2)).
+Its ratio describes concentration caused by the age weights only; it is not
+a count of independent people and does not establish voter independence.
+
+The endpoint uses the same initial half-lives as Trust: 2 hours for events and
+30 days for permanent places. Future timestamps are clamped to age zero, as
+in Trust. independence_status is always "unverified" because browser cookies
+are rotatable pseudonymous tokens. These diagnostics do not modify Trust,
+votes, visibility or moderation state. Do not feed the effective sample size
+back into the Beta-style probability as an extra multiplier: that would
+double-count temporal weighting already present in positive_weight and
+negative_weight. Any future independence model needs separate evidence and
+validation against real-world data.
