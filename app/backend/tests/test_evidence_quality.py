@@ -30,14 +30,14 @@ def test_repeated_voter_hash_is_not_counted_as_distinct_voter():
     )
 
     assert result.vote_count == 2
-    assert result.distinct_voters == 1
+    assert result.distinct_voter_tokens == 1
 
 
 def test_empty_evidence_has_zero_diagnostics():
     result = calculate_evidence_quality([], point_type="permanent", now=NOW)
 
     assert result.vote_count == 0
-    assert result.distinct_voters == 0
+    assert result.distinct_voter_tokens == 0
     assert result.freshness_weight == 0
     assert result.temporal_effective_sample_size == 0
 
