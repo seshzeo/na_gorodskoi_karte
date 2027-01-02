@@ -13,17 +13,11 @@ NOW = datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)
 
 @pytest.mark.asyncio
 async def test_evidence_quality_endpoint_returns_diagnostics(monkeypatch):
-    rows = [
-        NOW,
-        NOW - timedelta(hours=2),
-    ]
-    db = SimpleNamespace(
-        execute=AsyncMock(return_value=SimpleNamespace(\n            scalars=lambda: SimpleNamespace(all=lambda: rows)\n        ))
-    )
+    rows = [NOW, NOW - timedelta(hours=2)]
+    result = SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: rows))
+    db = SimpleNamespace(execute=AsyncMock(return_value=result))
     monkeypatch.setattr(trust, "active_type", AsyncMock(return_value="event"))
-    monkeypatch.setattr(trust, "datetime", SimpleNamespace(
-        now=lambda tz: NOW
-    ))
+    monkeypatch.setattr(trust, "datetime", SimpleNamespace(now=lambda tz: NOW))
     response = Response()
 
     result = await trust.get_evidence_quality(7, response, db)
