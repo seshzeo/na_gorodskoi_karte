@@ -32,7 +32,7 @@ async def get_evidence_quality(point_id: int, response: Response,
         point_type = await active_type(db, point_id)
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    rows = (await db.execute(select(PointVote.voter_hash, PointVote.voted_at).where(
+    rows = (await db.execute(select(PointVote.voted_at).where(
         PointVote.point_id == point_id))).all()
     result = calculate_evidence_quality(
         rows, point_type=point_type, now=datetime.now(timezone.utc))
