@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +9,7 @@ from app.backend.schemas.point import (
     ModeratorPointPage, ModeratorPointRead, PointCreate, PointNearbyRead, PointPage, PointRead, PointUpdate,
 )
 from app.backend.schemas.common import ErrorResponse
+from app.backend.services.point_lifecycle import point_lifecycle
 from app.backend.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.backend.services.points import (
     fetch_moderator_points, fetch_nearby_points, fetch_point, fetch_points,
@@ -46,6 +47,7 @@ def _point_data(row, *, include_active: bool = False):
         "longitude": longitude,
         "point_type": point.point_type,
         "event_at": point.event_at,
+        "lifecycle": point_lifecycle(point.point_type, point.event_at, datetime.now(timezone.utc)),
         "author_name": point.author_name,
         "created_at": point.created_at,
         "updated_at": point.updated_at,
@@ -86,6 +88,7 @@ def _validate_event_filters(event_after: datetime | None, event_before: datetime
 async def list_map_points(
     bbox: str | None = None,
     category_id: list[int] | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=200),
     event_after: datetime | None = None,
     event_before: datetime | None = None,
     limit: int = Query(default=100, ge=1, le=500),
@@ -99,6 +102,7 @@ async def list_map_points(
         db,
         bbox=_parse_bbox(bbox),
         category_ids=list(dict.fromkeys(category_id or [])) or None,
+        search=(q or "").strip() or None,
         event_after=event_after,
         event_before=event_before,
         limit=limit,

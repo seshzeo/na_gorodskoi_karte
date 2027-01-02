@@ -1,11 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from geoalchemy2 import Geography, Geometry, WKTElement
-from sqlalchemy import cast, func, select
+from sqlalchemy import cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.backend.models.point import Point
+from app.backend.services.point_lifecycle import visible_points
 
 
 def _point_query():
@@ -21,6 +22,7 @@ def _apply_point_filters(
     category_ids: list[int] | None,
     event_after: datetime | None,
     event_before: datetime | None,
+    search: str | None = None,
 ):
     if bbox:
         min_lon, min_lat, max_lon, max_lat = bbox
@@ -28,6 +30,11 @@ def _apply_point_filters(
         query = query.where(
             func.ST_Intersects(cast(Point.location, Geometry(srid=4326)), envelope)
         )
+    if search:
+        # Treat user input literally, including SQL LIKE wildcard characters.
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        query = query.where(or_(Point.title.ilike(pattern, escape="\\"), Point.description.ilike(pattern, escape="\\")))
     if category_ids:
         query = query.where(Point.category_id.in_(category_ids))
     if event_after is not None:
@@ -58,20 +65,23 @@ async def list_points(
     event_before: datetime | None,
     limit: int,
     offset: int,
+    search: str | None = None,
 ):
     filters = dict(
         bbox=bbox,
         category_ids=category_ids,
         event_after=event_after,
         event_before=event_before,
+        search=search,
     )
+    now = datetime.now(timezone.utc)
     count_query = _apply_point_filters(
-        select(Point.id).where(Point.is_active.is_(True)), **filters
+        select(Point.id).where(Point.is_active.is_(True), visible_points(now)), **filters
     )
     total = await db.scalar(select(func.count()).select_from(count_query.subquery()))
 
     query = _apply_point_filters(
-        _point_query().where(Point.is_active.is_(True)), **filters
+        _point_query().where(Point.is_active.is_(True), visible_points(now)), **filters
     )
     query = query.order_by(Point.event_at.asc().nulls_last(), Point.id.asc()).limit(limit).offset(offset)
     result = await db.execute(query)
@@ -116,6 +126,7 @@ async def nearby_points(
     distance = func.ST_Distance(Point.location, origin_geography).label("distance_m")
     query = _point_query().add_columns(distance).where(
         Point.is_active.is_(True),
+        visible_points(datetime.now(timezone.utc)),
         func.ST_DWithin(Point.location, origin_geography, radius),
     ).order_by(distance).limit(limit)
     result = await db.execute(query)

@@ -26,6 +26,7 @@ export type Point = {
   longitude: number;
   point_type?: "event" | "permanent";
   event_at: string | null;
+  lifecycle?: "scheduled" | "active" | "expired";
   author_name: string;
   created_at: string;
   updated_at: string;
@@ -42,7 +43,8 @@ export type PointRequest = {
   category_id: number;
   latitude: number;
   longitude: number;
-  event_at: string;
+  point_type?: "event" | "permanent";
+  event_at: string | null;
 };
 
 export type Moderator = {

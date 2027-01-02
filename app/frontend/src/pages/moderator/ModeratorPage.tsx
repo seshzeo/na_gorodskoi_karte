@@ -5,6 +5,7 @@ import { useModeratePointRequest, usePointRequests, type RequestFilter } from ".
 import { ApiError } from "../../shared/api";
 import { useAuthStore } from "../../features/auth/model/authStore";
 import type { Category, Point, PointRequestRead } from "../../entities";
+import { ModeratorTrustPanel } from "./ModeratorTrustPanel";
 import { ModeratorPointsPanel } from "./ModeratorPointsPanel";
 import { api } from "../../shared/api";
 
@@ -48,6 +49,7 @@ export function ModeratorPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [showPermanentForm, setShowPermanentForm] = useState(false);
   const [showPointsPanel, setShowPointsPanel] = useState(false);
+  const [showTrustPanel, setShowTrustPanel] = useState(false);
 
   const requestsQuery = usePointRequests(filter);
   const categoriesQuery = useCategories();
@@ -164,8 +166,8 @@ export function ModeratorPage() {
             <div className="moderator-nav-items">
             <button
               type="button"
-              className={!showPointsPanel && !showPermanentForm ? "moderator-nav-item active" : "moderator-nav-item"}
-              onClick={() => { setShowPointsPanel(false); setShowPermanentForm(false); }}
+              className={!showPointsPanel && !showPermanentForm && !showTrustPanel ? "moderator-nav-item active" : "moderator-nav-item"}
+              onClick={() => { setShowPointsPanel(false); setShowPermanentForm(false); setShowTrustPanel(false); }}
             >
               ▤ <span>Заявки</span>
             </button>
@@ -173,7 +175,7 @@ export function ModeratorPage() {
               type="button"
               className={showPointsPanel ? "moderator-nav-item active" : "moderator-nav-item"}
               aria-expanded={showPointsPanel}
-              onClick={() => { setShowPointsPanel((value) => !value); setShowPermanentForm(false); }}
+              onClick={() => { setShowPointsPanel((value) => !value); setShowPermanentForm(false); setShowTrustPanel(false); }}
             >
               ⌖ <span>Опубликованные точки</span>
             </button>
@@ -181,9 +183,13 @@ export function ModeratorPage() {
               type="button"
               className={showPermanentForm ? "moderator-nav-item active" : "moderator-nav-item"}
               aria-expanded={showPermanentForm}
-              onClick={() => { setShowPermanentForm((value) => !value); setShowPointsPanel(false); }}
+              onClick={() => { setShowPermanentForm((value) => !value); setShowPointsPanel(false); setShowTrustPanel(false); }}
             >
               + <span>Создать постоянное место</span>
+            </button>
+            <button type="button" className={showTrustPanel ? "moderator-nav-item active" : "moderator-nav-item"}
+              aria-expanded={showTrustPanel} onClick={() => { setShowTrustPanel((value) => !value); setShowPointsPanel(false); setShowPermanentForm(false); }}>
+              ◈ <span>Проверка голосований</span>
             </button>
             <div className="moderator-nav-item disabled">◇ <span>Категории</span><small>Скоро</small></div>
             </div>
@@ -198,15 +204,17 @@ export function ModeratorPage() {
           <div className="moderator-content">
             <div className="moderator-panel-heading">
               <div>
-                <h2>{showPointsPanel ? "Опубликованные точки" : showPermanentForm ? "Новое постоянное место" : "Очередь заявок"}</h2>
-                <p>{showPointsPanel ? "Управление опубликованными точками городской карты." : showPermanentForm ? "Добавьте постоянное место на карту." : "Новые предложения от посетителей городской карты."}</p>
+                <h2>{showTrustPanel ? "Проверка голосований" : showPointsPanel ? "Опубликованные точки" : showPermanentForm ? "Новое постоянное место" : "Очередь заявок"}</h2>
+                <p>{showTrustPanel ? "Сигналы для ручной проверки." : showPointsPanel ? "Управление опубликованными точками городской карты." : showPermanentForm ? "Добавьте постоянное место на карту." : "Новые предложения от посетителей городской карты."}</p>
               </div>
-              {!showPointsPanel && !showPermanentForm && (
+              {!showPointsPanel && !showPermanentForm && !showTrustPanel && (
                 <span className="status-pill pending">{requestsQuery.isLoading ? "Загрузка…" : `Заявок: ${requestsQuery.data?.total ?? 0}`}</span>
               )}
             </div>
 
-            {showPointsPanel ? (
+            {showTrustPanel ? (
+              <ModeratorTrustPanel />
+            ) : showPointsPanel ? (
               <ModeratorPointsPanel categories={categoriesQuery.data ?? []} />
             ) : showPermanentForm ? (
               <CreatePermanentPlaceForm
@@ -275,7 +283,7 @@ export function ModeratorPage() {
                     <dl className="request-meta">
                       <div><dt>Категория</dt><dd>{categoryName(selected.category_id)}</dd></div>
                       <div><dt>Автор</dt><dd>{selected.author_name}</dd></div>
-                      <div><dt>Дата события</dt><dd>{formatDate(selected.event_at)}</dd></div>
+                      <div><dt>Дата события</dt><dd>{selected.event_at ? formatDate(selected.event_at) : "Постоянное место"}</dd></div>
                       <div><dt>Получена</dt><dd>{formatDate(selected.created_at)}</dd></div>
                       <div><dt>Координаты</dt><dd>{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)}</dd></div>
                       {selected.point_id !== null && <div><dt>Созданная точка</dt><dd>№{selected.point_id}</dd></div>}

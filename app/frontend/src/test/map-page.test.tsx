@@ -57,6 +57,7 @@ it("submits a complete point request and closes the modal after success", async 
       category_id: 1,
       latitude: 52.033,
       longitude: 47.783,
+      point_type: "event",
       event_at: new Date("2026-11-01T12:00").toISOString(),
     }),
   });

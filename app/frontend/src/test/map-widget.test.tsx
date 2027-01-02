@@ -198,7 +198,7 @@ describe("MapWidget", () => {
     );
 
     await waitFor(() => {
-      expect(ol.usePointsMock).toHaveBeenCalledWith("1,2,3,4", 3);
+      expect(ol.usePointsMock).toHaveBeenCalledWith("1,2,3,4", 3, undefined);
     });
 
     const map = ol.maps[0];

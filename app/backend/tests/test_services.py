@@ -189,7 +189,7 @@ async def test_point_request_submit_missing_category(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_point_request_update_approve_reject(monkeypatch):
-    request = SimpleNamespace(id=1,status=PointRequestStatus.PENDING,category_id=1,title="T",description="D",latitude=1,longitude=2,event_at=datetime.now(timezone.utc),author_name="A",point_id=None,moderated_by=None,moderated_at=None,rejection_reason=None)
+    request = SimpleNamespace(id=1,status=PointRequestStatus.PENDING,category_id=1,title="T",description="D",latitude=1,longitude=2,point_type="event",event_at=datetime.now(timezone.utc),author_name="A",point_id=None,moderated_by=None,moderated_at=None,rejection_reason=None)
     db = MagicMock(); db.commit = AsyncMock(); db.refresh = AsyncMock(); db.add = MagicMock(); db.flush = AsyncMock()
     monkeypatch.setattr(point_requests, "get_request", AsyncMock(return_value=request))
     monkeypatch.setattr(point_requests, "get_active_category", AsyncMock(return_value=SimpleNamespace(id=1)))
@@ -213,7 +213,7 @@ async def test_point_request_missing_and_integrity(monkeypatch):
     monkeypatch.setattr(point_requests, "get_request", AsyncMock(return_value=None))
     with pytest.raises(NotFoundError): await point_requests.fetch_request(db,1)
     with pytest.raises(NotFoundError): await point_requests.update_request(db,1,{},"m1")
-    monkeypatch.setattr(point_requests, "get_request", AsyncMock(return_value=SimpleNamespace(id=1,status=PointRequestStatus.PENDING,category_id=1,title="T",description="D",latitude=1,longitude=2,event_at=datetime.now(timezone.utc),author_name="A",point_id=None)))
+    monkeypatch.setattr(point_requests, "get_request", AsyncMock(return_value=SimpleNamespace(id=1,status=PointRequestStatus.PENDING,category_id=1,title="T",description="D",latitude=1,longitude=2,point_type="event",event_at=datetime.now(timezone.utc),author_name="A",point_id=None)))
     monkeypatch.setattr(point_requests, "record_moderator_action", AsyncMock())
     monkeypatch.setattr(point_requests, "make_location", lambda a,b:(a,b))
     with pytest.raises(ConflictError): await point_requests.approve_request(db,1,"m1")
@@ -267,7 +267,7 @@ async def test_approve_request_persists_point_and_audit_metadata(monkeypatch):
     request = SimpleNamespace(
         id=41, status=PointRequestStatus.PENDING, category_id=7,
         title="Festival", description="City event", latitude=51.5,
-        longitude=46.0, event_at=event_at, author_name="Author",
+        longitude=46.0, point_type="event", event_at=event_at, author_name="Author",
         point_id=None, moderated_by=None, moderated_at=None,
     )
     db = MagicMock()
@@ -295,6 +295,7 @@ async def test_approve_request_persists_point_and_audit_metadata(monkeypatch):
     assert created_point.title == "Festival"
     assert created_point.description == "City event"
     assert created_point.category_id == 7
+    assert created_point.point_type == "event"
     assert created_point.event_at == event_at
     assert created_point.author_name == "Author"
     assert created_point.is_active is True
