@@ -8,14 +8,14 @@ from typing import Iterable, Literal
 @dataclass(frozen=True)
 class EvidenceQuality:
     vote_count: int
-    distinct_voter_tokens: int
     freshness_weight: float
     temporal_effective_sample_size: float
+    temporal_effective_sample_size_ratio: float
     independence_status: Literal["unverified"] = "unverified"
 
 
 def calculate_evidence_quality(
-    votes: Iterable[tuple[str, datetime]],
+    votes: Iterable[datetime],
     *,
     point_type: Literal["event", "permanent"],
     now: datetime,
@@ -32,13 +32,11 @@ def calculate_evidence_quality(
 
     half_life = 7200 if point_type == "event" else 30 * 86400
     weights: list[float] = []
-    voters: set[str] = set()
-    for voter_hash, voted_at in votes:
-        if not voter_hash or voted_at.utcoffset() is None:
+    for voted_at in votes:
+        if voted_at.utcoffset() is None:
             raise ValueError("invalid vote evidence")
         age = max(0.0, (now - voted_at).total_seconds())
         weights.append(exp2(-age / half_life))
-        voters.add(voter_hash)
 
     count = len(weights)
     weight_sum = sum(weights)
@@ -47,7 +45,7 @@ def calculate_evidence_quality(
                    if squared_weight_sum else 0.0)
     return EvidenceQuality(
         vote_count=count,
-        distinct_voter_tokens=len(voters),
         freshness_weight=weight_sum / count if count else 0.0,
         temporal_effective_sample_size=effective_n,
+        temporal_effective_sample_size_ratio=effective_n / count if count else 0.0,
     )
